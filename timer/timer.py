@@ -3,7 +3,7 @@
 """倒计时提醒 —— 一个始终置顶的 10 / 15 / 20 秒倒计时小工具。
 
 倒计时结束时弹出提醒，提醒 3 秒后自动消失。
-全局快捷键：小键盘连按 1 / 2 / 3 三次，分别启动 10 / 15 / 20 秒倒计时。
+全局快捷键：连按 ← / ↓ / → 三次，分别启动 10 / 15 / 20 秒倒计时。
 运行：python timer.py
 """
 
@@ -38,17 +38,9 @@ FONT = "Microsoft YaHei UI"
 POPUP_MS = 3000
 
 # ---------------------------------------------------------------- 全局快捷键
-# 小键盘连按 1 / 2 / 3 三次，分别启动 10 / 15 / 20 秒倒计时
-# VK_NUMPAD1 / VK_NUMPAD2 / VK_NUMPAD3；大键盘数字行不参与
-TRIGGER_VKS = {0x61: 10, 0x62: 15, 0x63: 20}
-# NumLock 关闭时，小键盘 1/2/3 会变成 End / Down / PageDown（无扩展键标志）。
-# 映射为：虚拟键 -> (扫描码, 小键盘虚拟键)
-NUMPAD_NUMLOCK_OFF = {
-    0x23: (0x4F, 0x61),  # End      -> 小键盘 1
-    0x28: (0x50, 0x62),  # Down     -> 小键盘 2
-    0x22: (0x51, 0x63),  # PageDown -> 小键盘 3
-}
-LLKHF_EXTENDED = 0x01     # 方向键、编辑键区的 End/PageDown 会带这个标志
+# 连按 ← / ↓ / → 三次，分别启动 10 / 15 / 20 秒倒计时
+# VK_LEFT / VK_DOWN / VK_RIGHT
+TRIGGER_VKS = {0x25: 10, 0x28: 15, 0x27: 20}
 HOTKEY_PRESSES = 3
 HOTKEY_GAP = 1.0          # 相邻两次按键的最大间隔（秒）
 HOTKEYS_SUPPORTED = sys.platform == "win32"
@@ -129,7 +121,7 @@ if HOTKEYS_SUPPORTED:
 
 
 class HotkeyListener:
-    """全局监听连按：连续按下同一个数字 3 次即触发对应时长。"""
+    """全局监听连按：连续按下同一个方向键 3 次即触发对应时长。"""
 
     def __init__(self, triggers):
         self.triggers = triggers
@@ -195,7 +187,7 @@ class HotkeyListener:
                 info = ctypes.cast(
                     l_param, ctypes.POINTER(_KBDLLHOOKSTRUCT)
                 ).contents
-                vk = self._normalize_vk(info.vkCode, info.scanCode, info.flags)
+                vk = info.vkCode
                 if w_param in (WM_KEYDOWN, WM_SYSKEYDOWN):
                     self._key_down(vk)
                 elif w_param in (WM_KEYUP, WM_SYSKEYUP):
@@ -203,15 +195,6 @@ class HotkeyListener:
         except Exception:
             pass  # 钩子回调中绝不能抛出异常，否则会卡住键盘
         return _user32.CallNextHookEx(None, n_code, w_param, l_param)
-
-    @staticmethod
-    def _normalize_vk(vk, scan_code, flags):
-        """NumLock 关闭时把小键盘键还原成数字键（排除方向键/编辑键区）。"""
-        if not flags & LLKHF_EXTENDED:
-            mapped = NUMPAD_NUMLOCK_OFF.get(vk)
-            if mapped and scan_code == mapped[0]:
-                return mapped[1]
-        return vk
 
     def _key_down(self, vk):
         if vk in self._down:
@@ -341,8 +324,8 @@ class CountdownApp:
             self.buttons[secs] = btn
 
         if HOTKEYS_SUPPORTED:
-            for col, key in enumerate("123"):
-                tk.Label(row, text=f"小键盘 {key} 连按 {HOTKEY_PRESSES} 次",
+            for col, key in enumerate("←↓→"):
+                tk.Label(row, text=f"{key} 连按 {HOTKEY_PRESSES} 次",
                          bg=BG, fg=DIM,
                          font=(FONT, 8)).grid(row=1, column=col,
                                               pady=(px(7), 0))
