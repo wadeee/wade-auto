@@ -34,16 +34,16 @@ RESOLUTION = "480p"
 ASPECT_RATIO = "16:9"
 
 PROMPTS = [
-    "电影感海边黄昏，人物赤脚沿着沙滩缓步前行，低机位缓慢推拉镜头",
-    # "复古日系小巷雨天，撑伞少女缓缓回头，镜头横向平移跟拍",
-    # "清晨森林薄雾，人物背着背包穿过林间小路，镜头缓慢环绕拍摄",
-    # "雪夜城市街头，男孩独自站在路灯下，镜头缓慢变焦拉远",
-    # "暖调落日公路，人物骑着单车向前，远景长镜头平稳跟随",
-    # "老城区傍晚，人物坐在台阶上望向远方，固定镜头轻微手持晃动",
-    # "深夜便利店门口，人物推门走出，慢动作镜头轻微仰拍",
-    # "秋日金黄银杏大道，人物抬手接住飘落树叶，镜头缓慢俯拍",
-    # "江边夜色，人物靠在护栏远眺江面，镜头从人物侧脸缓缓摇向水面",
-    # "废弃工业厂房，人物缓步走入光影之中，镜头缓慢后退跟拍",
+    "电影感雨夜地铁口，人物从伞下抬头望向霓虹招牌，镜头从背后缓慢推进",
+    "复古日系小巷雨天，撑伞少女缓缓回头，镜头横向平移跟拍",
+    "清晨森林薄雾，人物背着背包穿过林间小路，镜头缓慢环绕拍摄",
+    "雪夜城市街头，男孩独自站在路灯下，镜头缓慢变焦拉远",
+    "暖调落日公路，人物骑着单车向前，远景长镜头平稳跟随",
+    "老城区傍晚，人物坐在台阶上望向远方，固定镜头轻微手持晃动",
+    "深夜便利店门口，人物推门走出，慢动作镜头轻微仰拍",
+    "秋日金黄银杏大道，人物抬手接住飘落树叶，镜头缓慢俯拍",
+    "江边夜色，人物靠在护栏远眺江面，镜头从人物侧脸缓缓摇向水面",
+    "沙漠星空下的夜晚，人物站在车旁仰望银河，镜头环绕并缓慢升起",
 ]
 
 # 默认全并发：同时发出 len(PROMPTS) 个任务
@@ -158,11 +158,16 @@ def poll_task(task_id, stats):
         stats["last_status"] = status
 
         if status in ("succeeded", "success", "completed"):
-            metadata = result.get("metadata") or (result.get("data") or {}).get("metadata") or {}
-            video_url = metadata.get("url")
+            # 实测接口把链接放在顶层 video_url / url（同值），不一定有 metadata.url
+            video_url = (
+                result.get("video_url")
+                or result.get("url")
+                or (result.get("metadata") or {}).get("url")
+                or ((result.get("data") or {}).get("metadata") or {}).get("url")
+            )
             if not video_url:
                 raise RuntimeError(
-                    f"任务成功但没有 metadata.url: {json.dumps(result, ensure_ascii=False)[:300]}"
+                    f"任务成功但没有视频链接: {json.dumps(result, ensure_ascii=False)[:300]}"
                 )
             return video_url
 
